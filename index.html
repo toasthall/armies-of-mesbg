@@ -1,0 +1,1226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MESBG Army Manager</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-primary: #0a0e1a;
+            --bg-secondary: #131824;
+            --bg-card: #1a2031;
+            --border-color: #2a3548;
+            --text-primary: #e8eaed;
+            --text-secondary: #9aa0b3;
+            --accent-good: #4a90e2;
+            --accent-evil: #e74c3c;
+            --accent-hover: #5fa3f5;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            text-align: center;
+            padding: 40px 20px;
+            background: linear-gradient(135deg, var(--bg-secondary) 0%, var(--bg-card) 100%);
+            border-bottom: 2px solid var(--border-color);
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            background: linear-gradient(135deg, var(--accent-good) 0%, var(--accent-evil) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .subtitle {
+            color: var(--text-secondary);
+            font-size: 1.1em;
+        }
+
+        .admin-controls {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .admin-status {
+            background: var(--bg-card);
+            padding: 8px 15px;
+            border-radius: 8px;
+            font-size: 12px;
+            border: 1px solid var(--border-color);
+            color: var(--text-secondary);
+        }
+
+        .admin-status.logged-in {
+            color: var(--accent-good);
+            border-color: var(--accent-good);
+        }
+
+        .admin-btn, .add-btn, .logout-btn {
+            background: var(--accent-good);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .logout-btn {
+            background: var(--accent-evil);
+        }
+
+        .admin-btn:hover, .add-btn:hover {
+            background: var(--accent-hover);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(74, 144, 226, 0.3);
+        }
+
+        .logout-btn:hover {
+            background: #c0392b;
+            transform: translateY(-2px);
+        }
+
+        .alliance-section {
+            margin-bottom: 30px;
+            background: var(--bg-secondary);
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid var(--border-color);
+        }
+
+        .alliance-header {
+            padding: 20px;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: background 0.3s ease;
+        }
+
+        .alliance-header:hover {
+            background: var(--bg-card);
+        }
+
+        .alliance-header.good {
+            border-left: 4px solid var(--accent-good);
+        }
+
+        .alliance-header.evil {
+            border-left: 4px solid var(--accent-evil);
+        }
+
+        .alliance-title {
+            font-size: 1.8em;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .alliance-icon {
+            font-size: 1.2em;
+        }
+
+        .toggle-icon {
+            font-size: 1.5em;
+            transition: transform 0.3s ease;
+        }
+
+        .toggle-icon.open {
+            transform: rotate(180deg);
+        }
+
+        .alliance-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease;
+        }
+
+        .alliance-content.open {
+            max-height: 5000px;
+        }
+
+        .factions-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+            padding: 20px;
+        }
+
+        .faction-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 20px;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .faction-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+            border-color: var(--accent-good);
+        }
+
+        .faction-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .faction-name {
+            font-size: 1.3em;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .faction-icon {
+            font-size: 2em;
+        }
+
+        .unit-list {
+            margin-top: 15px;
+        }
+
+        .unit-item {
+            background: var(--bg-secondary);
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 10px;
+            border-left: 3px solid var(--accent-good);
+            position: relative;
+        }
+
+        .unit-name {
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 5px;
+        }
+
+        .unit-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(60px, 1fr));
+            gap: 8px;
+            font-size: 0.85em;
+            color: var(--text-secondary);
+        }
+
+        .stat {
+            text-align: center;
+        }
+
+        .stat-label {
+            font-weight: 600;
+            display: block;
+        }
+
+        .edit-controls {
+            display: none;
+            gap: 5px;
+            position: absolute;
+            top: 5px;
+            right: 5px;
+        }
+
+        .logged-in .edit-controls {
+            display: flex;
+        }
+
+        .edit-btn {
+            background: var(--accent-good);
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: var(--bg-secondary);
+            padding: 30px;
+            border-radius: 12px;
+            max-width: 600px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+            border: 1px solid var(--border-color);
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%;
+            padding: 10px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            color: var(--text-primary);
+            font-size: 14px;
+        }
+
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+            outline: none;
+            border-color: var(--accent-good);
+        }
+
+        .form-actions {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+            margin-top: 20px;
+        }
+
+        .btn-cancel {
+            background: var(--bg-card);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .add-faction-btn {
+            margin: 20px;
+        }
+
+        .search-bar {
+            margin-bottom: 20px;
+            padding: 0 20px;
+        }
+
+        .search-bar input {
+            width: 100%;
+            padding: 12px 20px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-size: 16px;
+        }
+
+        .search-bar input:focus {
+            outline: none;
+            border-color: var(--accent-good);
+        }
+
+        .nav-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid var(--border-color);
+            padding: 0 20px;
+        }
+
+        .nav-tab {
+            padding: 12px 24px;
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s ease;
+        }
+
+        .nav-tab:hover {
+            color: var(--text-primary);
+            background: var(--bg-card);
+        }
+
+        .nav-tab.active {
+            color: var(--accent-good);
+            border-bottom-color: var(--accent-good);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .models-table {
+            width: 100%;
+            background: var(--bg-secondary);
+            border-radius: 10px;
+            overflow: hidden;
+            border: 1px solid var(--border-color);
+        }
+
+        .models-table thead {
+            background: var(--bg-card);
+        }
+
+        .models-table th {
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+            color: var(--text-primary);
+            border-bottom: 2px solid var(--border-color);
+        }
+
+        .models-table td {
+            padding: 12px 15px;
+            border-bottom: 1px solid var(--border-color);
+            color: var(--text-secondary);
+        }
+
+        .models-table tr:hover {
+            background: var(--bg-card);
+        }
+
+        .models-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .model-name {
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+
+        .army-tag {
+            display: inline-block;
+            padding: 4px 10px;
+            margin: 2px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            font-size: 12px;
+            color: var(--text-primary);
+        }
+
+        .army-tag.good {
+            border-color: var(--accent-good);
+            background: rgba(74, 144, 226, 0.1);
+        }
+
+        .army-tag.evil {
+            border-color: var(--accent-evil);
+            background: rgba(231, 76, 60, 0.1);
+        }
+
+        .type-badge {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .type-hero {
+            background: rgba(74, 144, 226, 0.2);
+            color: var(--accent-good);
+        }
+
+        .type-warrior {
+            background: rgba(154, 160, 179, 0.2);
+            color: var(--text-secondary);
+        }
+
+        .type-monster {
+            background: rgba(231, 76, 60, 0.2);
+            color: var(--accent-evil);
+        }
+
+        .table-edit-btn {
+            background: var(--accent-good);
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            margin-right: 5px;
+        }
+
+        .table-edit-btn:hover {
+            background: var(--accent-hover);
+        }
+
+        .login-form {
+            max-width: 400px;
+        }
+
+        .error-message {
+            background: rgba(231, 76, 60, 0.2);
+            border: 1px solid var(--accent-evil);
+            color: var(--accent-evil);
+            padding: 10px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            display: none;
+        }
+
+        .error-message.show {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div class="admin-controls">
+        <div class="admin-status" id="adminStatus">
+            👤 <span id="statusText">Not logged in</span>
+        </div>
+        <div id="adminButtons"></div>
+    </div>
+
+    <header>
+        <h1>⚔️ MESBG Army Manager ⚔️</h1>
+        <p class="subtitle">Middle-earth Strategy Battle Game Army Database</p>
+    </header>
+
+    <div class="container">
+        <div class="nav-tabs">
+            <button class="nav-tab active" onclick="switchTab('armies')">Army Lists</button>
+            <button class="nav-tab" onclick="switchTab('models')">Model Database</button>
+        </div>
+
+        <div id="armiesTab" class="tab-content active">
+            <div class="search-bar">
+                <input type="text" id="searchInput" placeholder="🔍 Search units, factions, or abilities..." onkeyup="searchUnits()">
+            </div>
+            <div id="armiesContainer"></div>
+        </div>
+
+        <div id="modelsTab" class="tab-content">
+            <div class="search-bar">
+                <input type="text" id="searchModels" placeholder="🔍 Search models..." onkeyup="searchModelsTable()">
+            </div>
+            <table class="models-table">
+                <thead>
+                    <tr>
+                        <th>Model Name</th>
+                        <th>Type</th>
+                        <th>Points</th>
+                        <th>Can Be Used In</th>
+                        <th id="actionsHeader" style="display: none;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="modelsTableBody">
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Login Modal -->
+    <div id="loginModal" class="modal">
+        <div class="modal-content">
+            <h2>Admin Login</h2>
+            <form id="loginForm" class="login-form">
+                <div class="error-message" id="loginError">Invalid username or password</div>
+                <div class="form-group">
+                    <label>Username</label>
+                    <input type="text" id="loginUsername" required autocomplete="username">
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" id="loginPassword" required autocomplete="current-password">
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="btn-cancel" onclick="closeLoginModal()">Cancel</button>
+                    <button type="submit" class="add-btn">Login</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Add/Edit Unit Modal -->
+    <div id="unitModal" class="modal">
+        <div class="modal-content">
+            <h2 id="modalTitle">Add New Unit</h2>
+            <form id="unitForm">
+                <div class="form-group">
+                    <label>Alliance</label>
+                    <select id="unitAlliance" required onchange="updateFactionDropdown()">
+                        <option value="good">Good</option>
+                        <option value="evil">Evil</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Faction</label>
+                    <select id="unitFactionSelect" required>
+                        <option value="">Select a faction...</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Unit Name</label>
+                    <input type="text" id="unitName" required placeholder="e.g., Aragorn, Orc Warrior">
+                </div>
+                <div class="form-group">
+                    <label>Type</label>
+                    <select id="unitType" required>
+                        <option value="Hero">Hero</option>
+                        <option value="Warrior">Warrior</option>
+                        <option value="Monster">Monster</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Points</label>
+                    <input type="number" id="unitPoints" required>
+                </div>
+                <div class="form-group">
+                    <label>Move (M)</label>
+                    <input type="text" id="unitMove" required>
+                </div>
+                <div class="form-group">
+                    <label>Fight (F)</label>
+                    <input type="text" id="unitFight" required>
+                </div>
+                <div class="form-group">
+                    <label>Strength (S)</label>
+                    <input type="text" id="unitStrength" required>
+                </div>
+                <div class="form-group">
+                    <label>Defence (D)</label>
+                    <input type="text" id="unitDefence" required>
+                </div>
+                <div class="form-group">
+                    <label>Attacks (A)</label>
+                    <input type="text" id="unitAttacks" required>
+                </div>
+                <div class="form-group">
+                    <label>Wounds (W)</label>
+                    <input type="text" id="unitWounds" required>
+                </div>
+                <div class="form-group">
+                    <label>Courage (C)</label>
+                    <input type="text" id="unitCourage" required>
+                </div>
+                <div class="form-group">
+                    <label>Special Rules (optional)</label>
+                    <textarea id="unitRules" rows="3" placeholder="e.g., Mighty Hero, Terror"></textarea>
+                </div>
+                <input type="hidden" id="editingIndex" value="">
+                <input type="hidden" id="editingFaction" value="">
+                <input type="hidden" id="editingAlliance" value="">
+                <div class="form-actions">
+                    <button type="button" class="btn-cancel" onclick="closeModal()">Cancel</button>
+                    <button type="submit" class="add-btn">Save Unit</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Add Army Modal -->
+    <div id="armyModal" class="modal">
+        <div class="modal-content">
+            <h2>Add New Army</h2>
+            <form id="armyForm">
+                <div class="form-group">
+                    <label>Alliance</label>
+                    <select id="armyAlliance" required>
+                        <option value="good">Good</option>
+                        <option value="evil">Evil</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Army Name</label>
+                    <input type="text" id="armyName" required placeholder="e.g., Erebor, Angmar, The Dead of Dunharrow">
+                </div>
+                <div class="form-group">
+                    <label>Army Icon (Emoji)</label>
+                    <input type="text" id="armyIcon" placeholder="e.g., 🏔️, 💀, 🗡️" maxlength="2">
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="btn-cancel" onclick="closeArmyModal()">Cancel</button>
+                    <button type="submit" class="add-btn">Create Army</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        let isLoggedIn = false;
+        const ADMIN_CREDENTIALS = {
+            username: 'admin',
+            password: 'mesbg2024'
+        };
+
+        let armies = {
+            good: {},
+            evil: {}
+        };
+
+        let armyIcons = {
+            'Gondor': '🏰',
+            'Rohan': '🐴',
+            'Rivendell': '🌟',
+            'Mordor': '👁️',
+            'Isengard': '🌋',
+            'Moria': '⛏️'
+        };
+
+        // Initialize with sample data
+        function initializeData() {
+            armies = {
+                good: {
+                    "Gondor": [
+                        {
+                            name: "Aragorn - Strider",
+                            type: "Hero",
+                            points: 180,
+                            stats: { M: "6\"", F: "6/4+", S: "4", D: "6", A: "3", W: "3", C: "6" },
+                            rules: "Mighty Hero, Andúril"
+                        },
+                        {
+                            name: "Warrior of Minas Tirith",
+                            type: "Warrior",
+                            points: 8,
+                            stats: { M: "6\"", F: "3/4+", S: "3", D: "5", A: "1", W: "1", C: "3" },
+                            rules: ""
+                        }
+                    ],
+                    "Rohan": [
+                        {
+                            name: "Théoden",
+                            type: "Hero",
+                            points: 80,
+                            stats: { M: "6\"", F: "5/4+", S: "4", D: "6", A: "2", W: "2", C: "5" },
+                            rules: "Heroic Strike, Horse Lord"
+                        },
+                        {
+                            name: "Rider of Rohan",
+                            type: "Warrior",
+                            points: 13,
+                            stats: { M: "10\"", F: "3/4+", S: "3", D: "5", A: "1", W: "1", C: "3" },
+                            rules: "Cavalry"
+                        }
+                    ],
+                    "Rivendell": [
+                        {
+                            name: "Elrond",
+                            type: "Hero",
+                            points: 170,
+                            stats: { M: "6\"", F: "6/3+", S: "4", D: "7", A: "3", W: "3", C: "7" },
+                            rules: "Master of Rivendell, Nature's Wrath"
+                        }
+                    ]
+                },
+                evil: {
+                    "Mordor": [
+                        {
+                            name: "Witch-king of Angmar",
+                            type: "Hero",
+                            points: 120,
+                            stats: { M: "6\"", F: "5/4+", S: "4", D: "8", A: "1", W: "3", C: "6" },
+                            rules: "Terror, Will: 15, Fate: 3"
+                        },
+                        {
+                            name: "Orc Warrior",
+                            type: "Warrior",
+                            points: 5,
+                            stats: { M: "6\"", F: "3/5+", S: "3", D: "4", A: "1", W: "1", C: "2" },
+                            rules: ""
+                        }
+                    ],
+                    "Isengard": [
+                        {
+                            name: "Saruman",
+                            type: "Hero",
+                            points: 170,
+                            stats: { M: "6\"", F: "5/4+", S: "4", D: "5", A: "1", W: "3", C: "7" },
+                            rules: "Wizard, Voice of Curunír"
+                        },
+                        {
+                            name: "Uruk-hai Warrior",
+                            type: "Warrior",
+                            points: 8,
+                            stats: { M: "6\"", F: "4/4+", S: "4", D: "5", A: "1", W: "1", C: "3" },
+                            rules: ""
+                        }
+                    ],
+                    "Moria": [
+                        {
+                            name: "Balrog",
+                            type: "Monster",
+                            points: 325,
+                            stats: { M: "8\"", F: "9/-", S: "9", D: "9", A: "3", W: "10", C: "7" },
+                            rules: "Terror, Ancient Evil, Fiery Lash"
+                        }
+                    ]
+                }
+            };
+            renderArmies();
+            updateAdminUI();
+        }
+
+        function updateAdminUI() {
+            const adminButtons = document.getElementById('adminButtons');
+            const statusText = document.getElementById('statusText');
+            const adminStatus = document.getElementById('adminStatus');
+            
+            if (isLoggedIn) {
+                adminStatus.classList.add('logged-in');
+                statusText.textContent = 'Logged in as Admin';
+                adminButtons.innerHTML = `
+                    <button class="add-btn" onclick="openAddModal('good')">+ Add Unit</button>
+                    <button class="add-btn" onclick="openAddArmyModal()">+ Add Army</button>
+                    <button class="logout-btn" onclick="logout()">Logout</button>
+                `;
+                document.body.classList.add('logged-in');
+            } else {
+                adminStatus.classList.remove('logged-in');
+                statusText.textContent = 'Not logged in';
+                adminButtons.innerHTML = `
+                    <button class="admin-btn" onclick="openLoginModal()">Admin Login</button>
+                `;
+                document.body.classList.remove('logged-in');
+            }
+            renderArmies();
+        }
+
+        function openLoginModal() {
+            document.getElementById('loginModal').classList.add('active');
+            document.getElementById('loginError').classList.remove('show');
+            document.getElementById('loginForm').reset();
+        }
+
+        function closeLoginModal() {
+            document.getElementById('loginModal').classList.remove('active');
+        }
+
+        function logout() {
+            isLoggedIn = false;
+            updateAdminUI();
+        }
+
+        document.getElementById('loginForm').onsubmit = function(e) {
+            e.preventDefault();
+            const username = document.getElementById('loginUsername').value;
+            const password = document.getElementById('loginPassword').value;
+            
+            if (username === ADMIN_CREDENTIALS.username && password === ADMIN_CREDENTIALS.password) {
+                isLoggedIn = true;
+                closeLoginModal();
+                updateAdminUI();
+            } else {
+                document.getElementById('loginError').classList.add('show');
+            }
+        };
+
+        function renderArmies() {
+            const container = document.getElementById('armiesContainer');
+            container.innerHTML = '';
+
+            ['good', 'evil'].forEach(alliance => {
+                const section = document.createElement('div');
+                section.className = 'alliance-section';
+                
+                const header = document.createElement('div');
+                header.className = `alliance-header ${alliance}`;
+                header.onclick = () => toggleSection(alliance);
+                
+                const icon = alliance === 'good' ? '🛡️' : '⚔️';
+                const title = alliance === 'good' ? 'Forces of Good' : 'Forces of Evil';
+                
+                header.innerHTML = `
+                    <div class="alliance-title">
+                        <span class="alliance-icon">${icon}</span>
+                        ${title}
+                    </div>
+                    <span class="toggle-icon" id="toggle-${alliance}">▼</span>
+                `;
+                
+                const content = document.createElement('div');
+                content.className = 'alliance-content open';
+                content.id = `content-${alliance}`;
+                
+                if (isLoggedIn) {
+                    const addBtn = document.createElement('button');
+                    addBtn.className = 'add-btn add-faction-btn';
+                    addBtn.textContent = '+ Add Unit';
+                    addBtn.onclick = () => openAddModal(alliance);
+                    content.appendChild(addBtn);
+                }
+                
+                const grid = document.createElement('div');
+                grid.className = 'factions-grid';
+                
+                Object.keys(armies[alliance]).forEach(faction => {
+                    const factionCard = createFactionCard(alliance, faction, armies[alliance][faction]);
+                    grid.appendChild(factionCard);
+                });
+                
+                content.appendChild(grid);
+                section.appendChild(header);
+                section.appendChild(content);
+                container.appendChild(section);
+            });
+        }
+
+        function createFactionCard(alliance, faction, units) {
+            const card = document.createElement('div');
+            card.className = 'faction-card';
+            
+            const icon = armyIcons[faction] || '⚔️';
+            
+            card.innerHTML = `
+                <div class="faction-header">
+                    <div class="faction-name">${faction}</div>
+                    <div class="faction-icon">${icon}</div>
+                </div>
+                <div class="unit-list"></div>
+            `;
+            
+            const unitList = card.querySelector('.unit-list');
+            units.forEach((unit, index) => {
+                const unitItem = document.createElement('div');
+                unitItem.className = 'unit-item';
+                
+                const statsHtml = Object.entries(unit.stats).map(([key, value]) => 
+                    `<div class="stat"><span class="stat-label">${key}:</span> ${value}</div>`
+                ).join('');
+                
+                unitItem.innerHTML = `
+                    ${isLoggedIn ? `
+                        <div class="edit-controls">
+                            <button class="edit-btn" onclick="editUnit('${alliance}', '${faction.replace(/'/g, "\\'")}', ${index})">✏️</button>
+                        </div>
+                    ` : ''}
+                    <div class="unit-name">${unit.name} (${unit.points} pts)</div>
+                    <div class="unit-stats">${statsHtml}</div>
+                    ${unit.rules ? `<div style="margin-top: 8px; color: var(--text-secondary); font-size: 0.85em;">${unit.rules}</div>` : ''}
+                `;
+                
+                unitList.appendChild(unitItem);
+            });
+            
+            return card;
+        }
+
+        function toggleSection(alliance) {
+            const content = document.getElementById(`content-${alliance}`);
+            const toggle = document.getElementById(`toggle-${alliance}`);
+            content.classList.toggle('open');
+            toggle.classList.toggle('open');
+        }
+
+        function openAddModal(alliance) {
+            if (!isLoggedIn) {
+                alert('Please login as admin to add units');
+                return;
+            }
+            document.getElementById('modalTitle').textContent = 'Add New Unit';
+            document.getElementById('unitForm').reset();
+            document.getElementById('editingIndex').value = '';
+            document.getElementById('editingFaction').value = '';
+            document.getElementById('editingAlliance').value = '';
+            document.getElementById('unitAlliance').value = alliance;
+            updateFactionDropdown();
+            document.getElementById('unitModal').classList.add('active');
+        }
+
+        document.getElementById('unitForm').onsubmit = function(e) {
+            e.preventDefault();
+            saveUnit();
+        };
+
+        function updateFactionDropdown() {
+            const alliance = document.getElementById('unitAlliance').value;
+            const select = document.getElementById('unitFactionSelect');
+            select.innerHTML = '<option value="">Select a faction...</option>';
+            
+            Object.keys(armies[alliance]).sort().forEach(faction => {
+                const option = document.createElement('option');
+                option.value = faction;
+                option.textContent = faction;
+                select.appendChild(option);
+            });
+        }
+
+        function openAddArmyModal() {
+            if (!isLoggedIn) {
+                alert('Please login as admin to add armies');
+                return;
+            }
+            document.getElementById('armyModal').classList.add('active');
+            document.getElementById('armyForm').reset();
+        }
+
+        function closeArmyModal() {
+            document.getElementById('armyModal').classList.remove('active');
+        }
+
+        document.getElementById('armyForm').onsubmit = function(e) {
+            e.preventDefault();
+            const alliance = document.getElementById('armyAlliance').value;
+            const armyName = document.getElementById('armyName').value;
+            const armyIcon = document.getElementById('armyIcon').value;
+            
+            if (armies[alliance][armyName]) {
+                alert('An army with this name already exists in this alliance!');
+                return;
+            }
+            
+            armies[alliance][armyName] = [];
+            if (armyIcon) {
+                armyIcons[armyName] = armyIcon;
+            }
+            
+            closeArmyModal();
+            renderArmies();
+            alert(`Army "${armyName}" created successfully! You can now add units to it.`);
+        };
+
+        function editUnit(alliance, faction, index) {
+            if (!isLoggedIn) {
+                alert('Please login as admin to edit units');
+                return;
+            }
+            const unit = armies[alliance][faction][index];
+            document.getElementById('modalTitle').textContent = 'Edit Unit';
+            document.getElementById('unitAlliance').value = alliance;
+            document.getElementById('editingAlliance').value = alliance;
+            document.getElementById('editingFaction').value = faction;
+            document.getElementById('editingIndex').value = index;
+            updateFactionDropdown();
+            document.getElementById('unitFactionSelect').value = faction;
+            document.getElementById('unitName').value = unit.name.split(' (')[0];
+            document.getElementById('unitType').value = unit.type;
+            document.getElementById('unitPoints').value = unit.points;
+            document.getElementById('unitMove').value = unit.stats.M;
+            document.getElementById('unitFight').value = unit.stats.F;
+            document.getElementById('unitStrength').value = unit.stats.S;
+            document.getElementById('unitDefence').value = unit.stats.D;
+            document.getElementById('unitAttacks').value = unit.stats.A;
+            document.getElementById('unitWounds').value = unit.stats.W;
+            document.getElementById('unitCourage').value = unit.stats.C;
+            document.getElementById('unitRules').value = unit.rules;
+            
+            document.getElementById('unitModal').classList.add('active');
+        }
+
+        function editUnitFromTable(modelName) {
+            if (!isLoggedIn) {
+                alert('Please login as admin to edit units');
+                return;
+            }
+            
+            let found = false;
+            for (let alliance in armies) {
+                for (let faction in armies[alliance]) {
+                    const index = armies[alliance][faction].findIndex(u => u.name === modelName);
+                    if (index !== -1) {
+                        editUnit(alliance, faction, index);
+                        found = true;
+                        break;
+                    }
+                }
+                if (found) break;
+            }
+        }
+
+        function saveUnit() {
+            const alliance = document.getElementById('unitAlliance').value;
+            const faction = document.getElementById('unitFactionSelect').value;
+            const editingIndex = document.getElementById('editingIndex').value;
+            const editingFaction = document.getElementById('editingFaction').value;
+            const editingAlliance = document.getElementById('editingAlliance').value;
+            
+            if (!faction) {
+                alert('Please select a faction');
+                return;
+            }
+            
+            const unit = {
+                name: document.getElementById('unitName').value,
+                type: document.getElementById('unitType').value,
+                points: parseInt(document.getElementById('unitPoints').value),
+                stats: {
+                    M: document.getElementById('unitMove').value,
+                    F: document.getElementById('unitFight').value,
+                    S: document.getElementById('unitStrength').value,
+                    D: document.getElementById('unitDefence').value,
+                    A: document.getElementById('unitAttacks').value,
+                    W: document.getElementById('unitWounds').value,
+                    C: document.getElementById('unitCourage').value
+                },
+                rules: document.getElementById('unitRules').value
+            };
+            
+            if (editingIndex !== '' && editingFaction && editingAlliance) {
+                armies[editingAlliance][editingFaction].splice(parseInt(editingIndex), 1);
+                if (armies[editingAlliance][editingFaction].length === 0) {
+                    delete armies[editingAlliance][editingFaction];
+                }
+            }
+            
+            if (!armies[alliance][faction]) {
+                armies[alliance][faction] = [];
+            }
+            
+            armies[alliance][faction].push(unit);
+            closeModal();
+            renderArmies();
+            
+            if (document.getElementById('modelsTab').classList.contains('active')) {
+                renderModelsTable();
+            }
+        }
+
+        function closeModal() {
+            document.getElementById('unitModal').classList.remove('active');
+        }
+
+        function searchUnits() {
+            const query = document.getElementById('searchInput').value.toLowerCase();
+            const units = document.querySelectorAll('.unit-item');
+            
+            units.forEach(unit => {
+                const text = unit.textContent.toLowerCase();
+                unit.style.display = text.includes(query) ? 'block' : 'none';
+            });
+        }
+
+        function switchTab(tab) {
+            document.querySelectorAll('.nav-tab').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.target.classList.add('active');
+
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.remove('active');
+            });
+
+            if (tab === 'armies') {
+                document.getElementById('armiesTab').classList.add('active');
+            } else if (tab === 'models') {
+                document.getElementById('modelsTab').classList.add('active');
+                renderModelsTable();
+            }
+        }
+
+        function renderModelsTable() {
+            const tbody = document.getElementById('modelsTableBody');
+            const actionsHeader = document.getElementById('actionsHeader');
+            tbody.innerHTML = '';
+
+            if (isLoggedIn) {
+                actionsHeader.style.display = '';
+            } else {
+                actionsHeader.style.display = 'none';
+            }
+
+            const allModels = [];
+
+            ['good', 'evil'].forEach(alliance => {
+                Object.keys(armies[alliance]).forEach(faction => {
+                    armies[alliance][faction].forEach(unit => {
+                        const existing = allModels.find(m => m.name === unit.name);
+                        if (existing) {
+                            existing.factions.push({ alliance, faction });
+                        } else {
+                            allModels.push({
+                                name: unit.name,
+                                type: unit.type,
+                                points: unit.points,
+                                alliance: alliance,
+                                factions: [{ alliance, faction }]
+                            });
+                        }
+                    });
+                });
+            });
+
+            allModels.sort((a, b) => a.name.localeCompare(b.name));
+
+            allModels.forEach(model => {
+                const row = document.createElement('tr');
+                
+                const typeClass = `type-${model.type.toLowerCase()}`;
+                const factionsHtml = model.factions
+                    .map(f => `<span class="army-tag ${f.alliance}">${f.faction}</span>`)
+                    .join(' ');
+
+                const actionsCell = isLoggedIn ? 
+                    `<td><button class="table-edit-btn" onclick="editUnitFromTable('${model.name.replace(/'/g, "\\'")}')">✏️ Edit</button></td>` : 
+                    '';
+
+                row.innerHTML = `
+                    <td class="model-name">${model.name}</td>
+                    <td><span class="type-badge ${typeClass}">${model.type}</span></td>
+                    <td>${model.points} pts</td>
+                    <td>${factionsHtml}</td>
+                    ${actionsCell}
+                `;
+
+                tbody.appendChild(row);
+            });
+        }
+
+        function searchModelsTable() {
+            const query = document.getElementById('searchModels').value.toLowerCase();
+            const rows = document.querySelectorAll('#modelsTableBody tr');
+
+            rows.forEach(row => {
+                const text = row.textContent.toLowerCase();
+                row.style.display = text.includes(query) ? '' : 'none';
+            });
+        }
+
+        initializeData();
+    </script>
+</body>
+</html>
